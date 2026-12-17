@@ -1,0 +1,22 @@
+{
+  "name": "epi-skills",
+  "owner": { "name": "Edson J Ascencio", "email": "edson.ascencio@upch.pe" },
+  "metadata": {
+    "description": "Research-integrity skills for epidemiology and other quantitative research: figure provenance and citation verification.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "figure-provenance",
+      "source": "./plugins/figure-provenance",
+      "description": "Bind each figure to the code, environment and reasoning that made it, and gate builds on it.",
+      "category": "research"
+    },
+    {
+      "name": "citation-verification",
+      "source": "./plugins/citation-verification",
+      "description": "Catch fabricated or garbled references in a .bib against CrossRef, Europe PMC and OpenAlex.",
+      "category": "research"
+    }
+  ]
+}

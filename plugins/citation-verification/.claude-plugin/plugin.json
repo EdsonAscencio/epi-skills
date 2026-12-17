@@ -1,0 +1,10 @@
+{
+  "name": "citation-verification",
+  "version": "1.0.0",
+  "description": "Check that BibTeX references exist and that their title, first author and year match CrossRef, Europe PMC or OpenAlex.",
+  "author": { "name": "Edson J Ascencio", "email": "edson.ascencio@upch.pe" },
+  "homepage": "https://github.com/EdsonAscencio/epi-skills",
+  "repository": "https://github.com/EdsonAscencio/epi-skills",
+  "license": "MIT",
+  "keywords": ["citations", "references", "bibtex", "research-integrity"]
+}
