@@ -5,7 +5,7 @@ Claude Code plugins for research integrity in epidemiology and other quantitativ
 | Plugin | What it does |
 |---|---|
 | `figure-provenance` | Writes a `.prov.json` sidecar next to each figure (commit, environment, seed, inputs, recipe) and provides a gate that fails a build when a figure has no sidecar or changed after it was recorded. |
-| `citation-verification` | Checks that every entry of a `.bib` file exists and that its title, first author and year match CrossRef, Europe PMC or OpenAlex, to catch fabricated or garbled references. |
+| `citation-verification` | Checks that every entry of a `.bib` file exists and that its title, author surnames and year match CrossRef, Europe PMC or OpenAlex, to catch fabricated or garbled references. |
 
 Both tools check existence and reproducibility, not scientific correctness: a figure can be fully
 provenanced and still wrong, and a real reference can still fail to support the sentence it is cited
@@ -16,7 +16,7 @@ for.
 `citation-verification` on a two-entry `.bib`, one real reference and one invented:
 
 ```text
-$ python3 verify_citations.py refs.bib
+$ python3 plugins/citation-verification/skills/citation-verification/scripts/verify_citations.py refs.bib
 Parsed 2 entries from refs.bib
 
 [1/2] ✔ gasparrini2015: ✔ exists; title/author/year agree (claim NOT checked)
@@ -29,7 +29,7 @@ Parsed 2 entries from refs.bib
 another never got a sidecar:
 
 ```text
-$ python3 check_fig_prov.py figures/
+$ python3 plugins/figure-provenance/skills/figure-provenance/scripts/check_fig_prov.py figures/
   [OK       ] fig1_cohort.png: 3f9a1c2b7d
   [HARD_FAIL] fig2_curves.png: figure changed since provenance was recorded (hash mismatch)
   [HARD_FAIL] fig3_map.png: no .prov.json sidecar

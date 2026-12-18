@@ -21,7 +21,7 @@ FIG_PROV_SCHEMA_VERSION <- "1.0.0"   # single source of truth for the sidecar co
 .fp_git_dirty <- function() {
   out <- tryCatch(suppressWarnings(system2("git", c("status", "--porcelain"), stdout = TRUE, stderr = FALSE)),
                   error = function(e) NULL)
-  if (is.null(out)) NA else length(out) > 0L
+  if (is.null(out) || !is.null(attr(out, "status"))) NA else length(out) > 0L
 }
 
 .fp_hash <- function(path) {
@@ -78,7 +78,7 @@ fig_prov_record <- function(path,
 
   rec <- list(
     prov_schema_version = FIG_PROV_SCHEMA_VERSION,
-    created_utc = format(as.POSIXct(Sys.time(), tz = "UTC"), "%Y-%m-%dT%H:%M:%SZ"),
+    created_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
     figure = list(
       path = path,
       output_hash_algo = h$algo,

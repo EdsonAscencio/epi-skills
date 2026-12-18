@@ -83,10 +83,15 @@ repository, no `rng` without a stochastic step, no `inputs` when nothing is read
 python3 scripts/check_fig_prov.py figures/
 python3 scripts/check_fig_prov.py figures/ --require-recipe --require-clean --strict
 python3 scripts/check_fig_prov.py figures/ --output figures_manifest.json
+python3 scripts/check_fig_prov.py figures/fig_curves.png   # one figure
 ```
 
+The argument is a directory (searched recursively) or a single figure file. A directory with no
+figure files prints "no figures found" and exits 0.
+
 `--require-recipe` turns a missing recipe into a hard failure, `--require-clean` does the same for a
-figure rendered from a dirty working tree, and `--strict` makes soft flags fail too.
+figure rendered from a dirty working tree, and `--strict` makes soft flags fail too. Every issue of a
+figure is listed, and its verdict is the worst of them.
 
 ## Workflow when invoked
 

@@ -4,13 +4,12 @@ Citation verification for academic manuscripts — existence + metadata check.
 
 Rewritten (lean, dependency-light) from the citation-verification skill of the
 claude-scholar plugin (https://github.com/Galaxy-Dawn/claude-scholar, MIT licence). Uses ONLY the standard library + `requests` (no arxiv /
-semanticscholar / bibtexparser wrapper libraries required). Queries CrossRef and
-OpenAlex directly via their free, key-less REST APIs (both have strong biomedical /
-clinical coverage).
+semanticscholar / bibtexparser wrapper libraries required). Queries CrossRef, Europe PMC
+(PubMed/MEDLINE + PMC) and OpenAlex directly via their free, key-less REST APIs.
 
 WHAT IT DOES (and does NOT do):
   ✔ Catches fabricated / hallucinated references (DOI or title that resolves to nothing).
-  ✔ Catches garbled metadata (wrong year, wrong first author, mangled title).
+  ✔ Catches garbled metadata (wrong year, author surnames that do not match, mangled title).
   ✘ Does NOT verify that the cited paper supports the claim you attached to it.
     A "metadata-verified" result means the paper EXISTS and its title/author/year agree
     — never that it says what your sentence says it says. Treat ✔ as a lead, not a verdict.
@@ -19,7 +18,7 @@ Usage:
     python3 verify_citations.py refs.bib
     python3 verify_citations.py refs.bib --output report.md --verbose
     python3 verify_citations.py refs.bib --format-only        # offline structural check only
-    python3 verify_citations.py refs.bib --email you@uni.edu  # CrossRef/OpenAlex polite pool
+    python3 verify_citations.py refs.bib --email you@uni.edu  # API polite pool
     (or set CITATION_VERIFY_EMAIL; without an email the APIs are queried anonymously)
 
 Exit code 0 if no entry is "not_found" / "mismatch"; 1 otherwise.
@@ -108,8 +107,12 @@ def _parse_fields(body):
                 k += 1
             val, i = body[j + 1:k - 1], k
         elif body[j] == '"':
-            k = j + 1
-            while k < n and body[k] != '"':
+            depth, k = 0, j + 1
+            while k < n and (body[k] != '"' or depth > 0):
+                if body[k] == "{":
+                    depth += 1
+                elif body[k] == "}":
+                    depth -= 1
                 k += 1
             val, i = body[j + 1:k], k + 1
         else:
@@ -171,7 +174,8 @@ def crossref_by_doi(doi, email):
             "venue": (m.get("container-title") or [""])[0],
             "source": "crossref",
         }
-    except requests.RequestException:
+    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError,
+            AttributeError):
         return None
 
 
@@ -207,7 +211,7 @@ def europepmc_lookup(doi, pmid, title, email):
     elif doi:
         query = f'DOI:"{_norm_doi(doi)}"'
     elif title:
-        query = f'TITLE:"{title}"'
+        query = 'TITLE:"{}"'.format(title.replace('"', '\\"'))
     else:
         return None
     try:
@@ -219,9 +223,15 @@ def europepmc_lookup(doi, pmid, title, email):
         if not results:
             return None
         w = results[0]
-        # authorString is "Zhu N, Zhang D, Wang W" — surname is the first token of each piece.
-        authors = [piece.split()[0] for piece in (w.get("authorString") or "").rstrip(".").split(",")
-                   if piece.strip()]
+        # authorString is "Zhu N, de la Cruz J" — the surname is every token of a piece
+        # except a trailing initials token.
+        authors = []
+        for piece in (w.get("authorString") or "").rstrip(".").split(","):
+            tokens = piece.split()
+            if len(tokens) > 1 and re.fullmatch(r"[A-Z][A-Z.\-]{0,5}", tokens[-1]):
+                tokens = tokens[:-1]
+            if tokens:
+                authors.append(" ".join(tokens))
         yr = w.get("pubYear")
         return {
             "title": (w.get("title") or "").rstrip("."),
@@ -293,7 +303,8 @@ def match_score(entry, api):
     if entry.get("author") and api.get("authors"):
         # Recall of the ENTRY's authors against ground truth — robust to truncated
         # / "et al." author lists (the API record often has more authors than the .bib).
-        bib_last = {_last_name(a) for a in entry["author"].split(" and ") if _last_name(a)}
+        bib_last = {_last_name(a) for a in re.split(r"\s+and\s+", entry["author"], flags=re.I)
+                    if _last_name(a)}
         api_last = {_last_name(a) for a in api["authors"]}
         parts["authors"] = len(bib_last & api_last) / max(1, len(bib_last))
     if entry.get("year") and api.get("year"):
@@ -388,7 +399,7 @@ def main():
         if args.verbose and r["fmt"]:
             for x in r["fmt"]:
                 print(f"        format: {x}")
-        if not (args.format_only or args.api_only):
+        if not args.format_only:
             time.sleep(0.4)  # be polite to the APIs
 
     print("\n— claim-support is NOT checked; ✔ means the paper exists & metadata agrees only —")
