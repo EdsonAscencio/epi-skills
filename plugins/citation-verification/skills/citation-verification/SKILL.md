@@ -33,7 +33,7 @@ sentence". The claim-level check still requires reading the source.
 
 ## How to run
 
-Requires Python 3.9+ and `requests`.
+Requires Python 3.10+ and `requests`.
 
 ```bash
 python3 scripts/verify_citations.py refs.bib
