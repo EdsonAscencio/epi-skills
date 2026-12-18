@@ -11,6 +11,32 @@ Both tools check existence and reproducibility, not scientific correctness: a fi
 provenanced and still wrong, and a real reference can still fail to support the sentence it is cited
 for.
 
+## What it looks like
+
+`citation-verification` on a two-entry `.bib`, one real reference and one invented:
+
+```text
+$ python3 verify_citations.py refs.bib
+Parsed 2 entries from refs.bib
+
+[1/2] ✔ gasparrini2015: ✔ exists; title/author/year agree (claim NOT checked)
+[2/2] ✗ fake2024: ✗ no good match — possibly fabricated or badly garbled
+
+— claim-support is NOT checked; ✔ means the paper exists & metadata agrees only —
+```
+
+`check_fig_prov.py` on a figures folder where one figure was edited after rendering and
+another never got a sidecar:
+
+```text
+$ python3 check_fig_prov.py figures/
+  [OK       ] fig1_cohort.png: 3f9a1c2b7d
+  [HARD_FAIL] fig2_curves.png: figure changed since provenance was recorded (hash mismatch)
+  [HARD_FAIL] fig3_map.png: no .prov.json sidecar
+
+2 hard-fail · 0 soft-flag · 3 figures
+```
+
 ## Install
 
 ```
